@@ -1,0 +1,12 @@
+<section>
+  <h3>Ask a question</h3>
+  <form method="post" action="/questions">
+    <input type="text" name="question[text]" placeholder="What do you want to ask?" required>
+    <button type="submit">Ask</button>
+  </form>
+  <% if (typeof currentUserName !== 'undefined') { %>
+    <div class="muted">You are <strong><%= currentUserName %></strong></div>
+  <% } %>
+</section>
+
+<!-- Recently viewed is shown in the layout sidebar -->

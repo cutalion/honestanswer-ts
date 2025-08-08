@@ -1,0 +1,95 @@
+<section>
+  <h1><%= question.text %></h1>
+  <% if (question.authorName) { %>
+    <div class="muted" style="display:flex; align-items:center; gap:.5rem;">
+      <img class="avatar" src="<%= avatarUrl(question.authorId || question.authorName, 32) %>" alt="avatar"/>
+      <span>Asked by <%= question.authorName %></span>
+    </div>
+  <% } %>
+</section>
+
+<section>
+  <h3>Conversation</h3>
+  <div id="chat" class="chat">
+    <% if (answers.length === 0) { %>
+      <div class="muted">No messages yet. Be the first.</div>
+    <% } %>
+    <% answers.forEach(a => { %>
+      <div class="msg">
+        <img class="avatar" src="<%= avatarUrl(a.authorId || a.authorName || 'Anonymous', 32) %>" alt="avatar"/>
+        <div class="bubble">
+          <div class="meta">
+            <span class="name"><%= a.authorName || 'Anonymous' %></span>
+          </div>
+          <div class="text"><%= a.text %></div>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+</section>
+
+<section>
+  <h3>Your honest answer</h3>
+  <form id="answer-form" method="post" action="/questions/<%= question.token %>/answers">
+    <input id="answer-input" type="text" name="answer[text]" placeholder="Leave your answer, be honest" required>
+    <button type="submit">Answer</button>
+  </form>
+  <div class="muted">You are <strong><%= currentUserName %></strong></div>
+</section>
+
+<script>
+  const chat = document.getElementById('chat');
+  const es = new EventSource(`/questions/<%= question.token %>/stream`);
+  es.onmessage = (ev) => {
+    try {
+      const data = JSON.parse(ev.data);
+      const name = data.authorName || 'Anonymous';
+      const msg = document.createElement('div');
+      msg.className = 'msg';
+      const img = document.createElement('img');
+      img.className = 'avatar';
+      const id = data.authorId;
+      img.src = `https://www.gravatar.com/avatar/${id}?s=32&d=identicon&r=PG`;
+      // dimensions controlled by .avatar CSS
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      const nameEl = document.createElement('span');
+      nameEl.className = 'name';
+      nameEl.textContent = name;
+      const text = document.createElement('div');
+      text.className = 'text';
+      text.textContent = data.text;
+      meta.appendChild(nameEl);
+      bubble.appendChild(meta);
+      bubble.appendChild(text);
+      msg.appendChild(img);
+      msg.appendChild(bubble);
+      chat.appendChild(msg);
+      // auto-scroll to bottom on new message if near bottom
+      if (Math.abs(chat.scrollHeight - chat.scrollTop - chat.clientHeight) < 120) {
+        chat.scrollTop = chat.scrollHeight;
+      }
+    } catch (e) {}
+  };
+
+  const form = document.getElementById('answer-form');
+  const input = document.getElementById('answer-input');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    try {
+      const res = await fetch(form.action, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' },
+        body: new URLSearchParams({ 'answer[text]': text })
+      });
+      if (res.ok) {
+        input.value = '';
+        input.focus();
+      }
+    } catch (err) { }
+  });
+</script>
